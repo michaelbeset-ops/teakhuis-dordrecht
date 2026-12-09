@@ -5,9 +5,12 @@ import { url, absoluut } from '../data/site';
 import { getCollection } from 'astro:content';
 import { producten, categorieen, productHref, categorieHref, productPad, categoriePad, SHOP } from '../data/catalogus';
 // Alle adressen uit de sitemap van de oude site (opgehaald 23 nov 2026, voor de livegang).
-import oudeAdressen from '../data/oude-adressen.json';
+import oudeSitemap from '../data/oude-adressen.json';
+// Oude adressen die Google nog kende maar die niet in de oude sitemap stonden (Search Console, rapport "Niet gevonden (404)", 9 dec 2026).
+import oudeGsc from '../data/oude-adressen-gsc.json';
 
 export async function getStaticPaths() {
+  const oudeAdressen = [...new Set([...(oudeSitemap as string[]), ...(oudeGsc as string[])])];
   const naar = new Map<string, string>();
   const zet = (oud: string, nieuw: string) => {
     const pad = oud.replace(/^\/+|\/+$/g, '');
@@ -63,6 +66,22 @@ export async function getStaticPaths() {
     ['blog/aynSM5xKTi4DBtf9dCkqqa/76/tips-en-inspiratie-voor-het-aanschaffen-van-een-nieuwe-eettafel', cat('teak-eettafels')],
     ['blog/aynSM5xKTi4DBtf9dCkqqa/77/interieur-inspiratie-een-natuurlijke-look', url('collecties/')],
   ];
+  // Blogberichten en losse adressen die Google nog kende (Search Console, 9 dec 2026).
+  const blog = 'blog/aynSM5xKTi4DBtf9dCkqqa';
+  overig.push(
+    [`${blog}/32/8-tips-voor-het-inrichten-van-een-kleine-woonkamer`, url('collecties/')],
+    [`${blog}/33/interieurinspiratie-klassieke-woonstijl`, url('collecties/koloniale-meubelen/')],
+    [`${blog}/35/hoe-maak-je-een-prikbord-in-pinterest`, url('collecties/')],
+    [`${blog}/54/een-warm-welkom-8-inrichting-tips-voor-de-hal`, url('collecties/')],
+    [`${blog}/55/interieur-inspiratie-de-landelijke-woonstijl`, url('collecties/')],
+    [`${blog}/64/kan-ik-mijn-teakhouten-meubels-verven`, url('duurzaam/')],
+    [`${blog}/70/is-er-verschil-tussen-nieuw-en-gerecycled-teak`, url('duurzaam/')],
+    [`${blog}/71/tips-en-inspiratie-voor-het-aanschaffen-van-een-tv-meubel`, cat('teak-tv-kasten')],
+    [`${blog}/72/de-sidetable-inspiratie-tips`, cat('sidetables')],
+    ['Home', home], ['home', home],
+    ['teak-badkamermeubelen', cat('badkamermeubelen')],
+    ['chinese-meubelen-chinese-tv-kast', cat('teak-tv-kasten')],
+  );
   overig.push([SHOP, shop]);
   for (const [oud, nieuw] of overig) zet(oud, nieuw);
   // Korte webshopadressen van de oude site (/webshop/tafels): naar die categorie, of de webshop als hij verborgen is.
@@ -87,6 +106,18 @@ export async function getStaticPaths() {
     }
     return url('webshop/');
   };
+  // Oud productadres met een ander laatste stuk (naam veranderd, of een "/" in de oude naam): het oude productnummer
+  // staat er nog in, dus door naar dat product als het nog zichtbaar is.
+  const opNummer = new Map<string, string>();
+  for (const p of producten) {
+    const m = productPad(p).match(new RegExp(`^${SHOP}/\\d+/(\\d+)/`));
+    if (m && !opNummer.has(m[1])) opNummer.set(m[1], productHref(p));
+  }
+  for (const oud of oudeAdressen as string[]) {
+    if (bestaat.has(oud) || naar.has(oud)) continue;
+    const m = oud.match(new RegExp(`^${SHOP}/\\d+/(\\d+)/`));
+    if (m && opNummer.has(m[1])) zet(oud, opNummer.get(m[1])!);
+  }
   for (const oud of oudeAdressen as string[]) {
     if (bestaat.has(oud) || naar.has(oud)) continue;
     const m = oud.match(new RegExp(`^${SHOP}/(\\d+)(?:/|$)`));
