@@ -43,8 +43,8 @@ de serie. Onder **Collecties** pas je per serie de naam, een korte tekst en een 
 ## De volgorde veranderen
 
 **Slepen.** Klik in het beheer rechtsonder op **Volgorde slepen**. Kies bovenaan wat je wilt ordenen: *Meubels in een
-categorie*, *Meubels in een collectie*, *Menu's* (de hoofdmenu's zoals Tafels en Kasten, of de soorten eronder) of
-*Collecties* (de volgorde van de series zelf). Kies daarna eventueel welke. Sleep een meubel aan het bolletjesrijtje links naar de goede plek
+categorie*, *Meubels in een collectie*, *Hoofdmenu's* (Tafels, Kasten, ...), *Soorten in een menu* (bijv. onder Tafels:
+eettafels, salontafels, bartafels) of *Collecties* (de volgorde van de series zelf). Kies daarna eventueel welke. Sleep een meubel aan het bolletjesrijtje links naar de goede plek
 (of gebruik de pijltjes) en klik op **Opslaan**. Na ongeveer 3 minuten staat het op de site. Meubels zonder foto staan
 op de site altijd achteraan.
 

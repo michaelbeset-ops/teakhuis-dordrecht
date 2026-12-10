@@ -62,7 +62,8 @@
         <div class="tabs" role="group" aria-label="Soort lijst">
           <button type="button" data-soort="categorie" aria-pressed="true">Meubels in een categorie</button>
           <button type="button" data-soort="collectie" aria-pressed="false">Meubels in een collectie</button>
-          <button type="button" data-soort="menu" aria-pressed="false">Menu's</button>
+          <button type="button" data-soort="menu" aria-pressed="false">Hoofdmenu's</button>
+          <button type="button" data-soort="soorten" aria-pressed="false">Soorten in een menu</button>
           <button type="button" data-soort="series" aria-pressed="false">Collecties</button>
         </div>
         <label><span hidden>Kies</span><select id="keuze" disabled><option>Laden...</option></select></label>
@@ -130,7 +131,10 @@
         const SOORT = {
           categorie: { map: 'producten', veld: 'volgorde', kies: 'categorie', woord: 'categorie' },
           collectie: { map: 'producten', veld: 'volgordeCollectie', kies: 'collectie', woord: 'collectie' },
-          menu: { map: 'categorieen', veld: 'volgorde', kies: 'niveau', woord: 'menu' },
+          menu: { map: 'categorieen', veld: 'volgorde', kies: null, woord: 'hoofdmenu' },
+          // Soorten binnen een hoofdmenu, bijv. onder Tafels: eettafels, salontafels, bartafels (Han, 10 dec: zat eerst verstopt
+          // onder Menu's in het keuzemenu).
+          soorten: { map: 'categorieen', veld: 'volgorde', kies: 'menu', woord: 'menu' },
           series: { map: 'collecties', veld: 'volgorde', kies: null, woord: 'collectie' },
         };
         const S = () => SOORT[soort];
@@ -153,11 +157,11 @@
             const tel = telIn('collectie');
             opties = collecties.filter((c) => tel.get(c.slug)).map((c) => ({ slug: c.slug, naam: c.data.naam + ` (${tel.get(c.slug)})`, s: getal(c.data.volgorde) }))
               .sort((a, b) => a.s - b.s || nl.compare(a.naam, b.naam));
-          } else if (soort === 'menu') {
-            // Eerst de hoofdmenu's onderling, daarna per hoofdmenu de soorten eronder.
+          } else if (soort === 'soorten') {
             const subsVan = (h) => categorieen.filter((c) => c.data.hoofd === h.slug);
-            const hoofden = categorieen.filter((c) => !c.data.hoofd).sort((a, b) => getal(a.data.volgorde) - getal(b.data.volgorde) || nl.compare(a.data.naam, b.data.naam));
-            opties = [{ slug: '#hoofd', naam: `Hoofdmenu's (${hoofden.length})` }, ...hoofden.filter((h) => subsVan(h).length > 1).map((h) => ({ slug: h.slug, naam: `Soorten onder ${h.data.naam} (${subsVan(h).length})` }))];
+            opties = categorieen.filter((c) => !c.data.hoofd && subsVan(c).length > 1)
+              .sort((a, b) => getal(a.data.volgorde) - getal(b.data.volgorde) || nl.compare(a.data.naam, b.data.naam))
+              .map((h) => ({ slug: h.slug, naam: `${h.data.naam} (${subsVan(h).length})` }));
           }
           if (!S().kies) { keuze.innerHTML = ''; keuze.disabled = true; keuze.parentElement.hidden = true; toon(); return; }
           keuze.parentElement.hidden = false;
@@ -165,7 +169,7 @@
           keuze.innerHTML = `<option value="">Kies een ${S().woord}...</option>` + opties.map((o) => `<option value="${esc(o.slug)}">${esc(o.naam)}</option>`).join('');
           keuze.disabled = false;
           if (vorige && opties.some((o) => o.slug === vorige)) keuze.value = vorige;
-          else if (soort === 'menu') keuze.value = '#hoofd';
+          else if (soort === 'soorten' && opties.length) keuze.value = opties[0].slug;
           toon();
         };
 
@@ -176,7 +180,8 @@
           if (S().kies && !k) { inhoud.innerHTML = `<p class="melding">Kies hierboven een ${S().woord}.</p>`; lijst = begin = []; wijzig(); return; }
           if (soort === 'categorie') lijst = producten.filter((p) => p.data.categorie === k);
           else if (soort === 'collectie') lijst = producten.filter((p) => p.data.collectie === k);
-          else if (soort === 'menu') lijst = categorieen.filter((c) => (k === '#hoofd' ? !c.data.hoofd : c.data.hoofd === k));
+          else if (soort === 'menu') lijst = categorieen.filter((c) => !c.data.hoofd);
+          else if (soort === 'soorten') lijst = categorieen.filter((c) => c.data.hoofd === k);
           else lijst = collecties.slice();
           lijst.sort((a, b) => huidig(a) - huidig(b) || nl.compare(naamVan(a), naamVan(b)));
           begin = lijst.slice();
@@ -251,7 +256,7 @@
               p.data = data;
               tree.push({ path: `${MAP[S().map]}/${p.slug}.json`, mode: '100644', type: 'blob', content: JSON.stringify(data, null, 2) + '\n' });
             }
-            const naam = S().kies ? keuze.options[keuze.selectedIndex].text.replace(/\s*\(\d+\)$/, '') : 'alle collecties';
+            const naam = S().kies ? keuze.options[keuze.selectedIndex].text.replace(/\s*\(\d+\)$/, '') : soort === 'menu' ? "alle hoofdmenu's" : 'alle collecties';
             const nieuweTree = await gh(`/repos/${OWNER}/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
             const nieuweCommit = await gh(`/repos/${OWNER}/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: `Beheer: volgorde van ${S().woord} "${naam}" aangepast`, tree: nieuweTree.sha, parents: [top] }) });
             await gh(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: nieuweCommit.sha }) });
