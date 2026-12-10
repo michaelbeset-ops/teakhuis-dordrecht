@@ -101,8 +101,7 @@ export function mailHtml(regels: Regel[], k: Klant, logo = '') {
     ['Naam', esc(k.naam)],
     ['E-mail', `<a href="mailto:${esc(k.email)}" style="color:${DIEP};font-weight:600">${esc(k.email)}</a>`],
     ['Telefoon', k.telefoon ? `<a href="tel:${esc(tel)}" style="color:${DIEP};font-weight:600">${esc(k.telefoon)}</a>` : '<span style="color:#8a938e">niet ingevuld</span>'],
-    // 'plaats' bevat straat, postcode en plaats (zoals ingevuld); bij de offerte nodig voor de bezorgkosten.
-    ['Adres', k.plaats ? esc(k.plaats) : '<span style="color:#8a938e">niet ingevuld</span>'],
+    ['Woonplaats', k.plaats ? esc(k.plaats) : '<span style="color:#8a938e">niet ingevuld</span>'],
   ];
   const knoppen = [
     `<td style="background:${INKT};border-radius:6px"><a href="mailto:${esc(k.email)}?subject=${encodeURIComponent('Je offerteaanvraag bij Teakhuis')}" style="${FONT}display:inline-block;padding:11px 18px;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none">Beantwoorden</a></td>`,
