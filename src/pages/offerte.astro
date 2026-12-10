@@ -43,11 +43,8 @@ const cfg = { key: site.web3formsKey, kopie: site.formKopie, emailjs: site.email
             <label class="col-span-2 block"><span class="text-sm font-bold">Naam</span><input name="naam" autocomplete="name" required class="veld mt-1.5" /></label>
             <label class="col-span-2 block sm:col-span-1"><span class="text-sm font-bold">E-mail</span><input name="email" type="email" autocomplete="email" required class="veld mt-1.5" /></label>
             <label class="col-span-2 block sm:col-span-1"><span class="text-sm font-bold">Telefoon <span class="font-medium text-grijs">(handig)</span></span><input name="telefoon" type="tel" autocomplete="tel" class="veld mt-1.5" /></label>
-            <!-- Adres (Han, 10 dec): nodig om de bezorgkosten op te geven. -->
-            <label class="col-span-2 block"><span class="text-sm font-bold">Straat en huisnummer</span><input name="adres" autocomplete="street-address" maxlength="120" class="veld mt-1.5" /></label>
             <label class="block"><span class="text-sm font-bold">Postcode</span><input name="postcode" autocomplete="postal-code" maxlength="7" class="veld mt-1.5 uppercase" /></label>
             <label class="block"><span class="text-sm font-bold">Plaats</span><input name="plaats" autocomplete="address-level2" class="veld mt-1.5" /></label>
-            <p class="col-span-2 -mt-1 flex items-start gap-2 text-sm text-grijs"><Icoon naam="vink" class="mt-0.5 h-4 w-4 flex-none text-blad-diep" />Vul je adres in, dan rekenen we de bezorgkosten meteen mee in de offerte.</p>
             <label class="col-span-2 block"><span class="text-sm font-bold">Vragen of wensen <span class="font-medium text-grijs">(mag leeg)</span></span><textarea name="bericht" maxlength="2000" class="veld mt-1.5" placeholder="Bijvoorbeeld: ik zoek een tv-meubel van 210 cm breed in thee kleur"></textarea></label>
             <input type="checkbox" name="botcheck" class="hidden" tabindex="-1" autocomplete="off" aria-hidden="true" />
           </div>
@@ -153,7 +150,7 @@ const cfg = { key: site.web3formsKey, kopie: site.formKopie, emailjs: site.email
       const delen = [
         l.length ? `Graag een offerte voor:\n\n${l.map((r, i) => regelTekst(r, i)).join('\n\n')}` : 'Graag een offerte.',
         String(f.get('bericht') ?? '').trim() ? `\nVragen of wensen:\n${String(f.get('bericht')).trim()}` : '',
-        `\nNaam: ${f.get('naam') || ''}\nE-mail: ${f.get('email') || ''}\nTelefoon: ${f.get('telefoon') || ''}\nAdres: ${[f.get('adres'), [f.get('postcode'), f.get('plaats')].filter(Boolean).join(' ')].filter(Boolean).join(', ')}`,
+        `\nNaam: ${f.get('naam') || ''}\nE-mail: ${f.get('email') || ''}\nTelefoon: ${f.get('telefoon') || ''}\nPostcode en plaats: ${[f.get('postcode'), f.get('plaats')].filter(Boolean).join(' ')}`,
       ];
       return delen.filter(Boolean).join('\n');
     };
@@ -186,7 +183,7 @@ const cfg = { key: site.web3formsKey, kopie: site.formKopie, emailjs: site.email
       try {
         const veld = (n: string) => String(f.get(n) ?? '').trim();
         if (metEmailjs) {
-          const klant = { naam: veld('naam'), email: veld('email'), telefoon: veld('telefoon'), plaats: [veld('adres'), [veld('postcode'), veld('plaats')].filter(Boolean).join(' ')].filter(Boolean).join(', '), bericht: veld('bericht') };
+          const klant = { naam: veld('naam'), email: veld('email'), telefoon: veld('telefoon'), plaats: [veld('postcode'), veld('plaats')].filter(Boolean).join(' '), bericht: veld('bericht') };
           const r = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -214,7 +211,7 @@ const cfg = { key: site.web3formsKey, kopie: site.formKopie, emailjs: site.email
           const r = await fetch(`https://formsubmit.co/ajax/${cfg.mail}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ _subject: onderwerp, _template: 'table', _captcha: 'false', _cc: cfg.kopie, _replyto: veld('email'), Naam: veld('naam'), email: veld('email'), Telefoon: veld('telefoon'), Adres: [veld('adres'), [veld('postcode'), veld('plaats')].filter(Boolean).join(' ')].filter(Boolean).join(', '), Aanvraag: tekst }),
+            body: JSON.stringify({ _subject: onderwerp, _template: 'table', _captcha: 'false', _cc: cfg.kopie, _replyto: veld('email'), Naam: veld('naam'), email: veld('email'), Telefoon: veld('telefoon'), 'Postcode en plaats': [veld('postcode'), veld('plaats')].filter(Boolean).join(' '), Aanvraag: tekst }),
           });
           const j = await r.json();
           if (String(j.success) !== 'true') throw new Error(j.message);
