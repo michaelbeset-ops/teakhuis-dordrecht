@@ -36,9 +36,10 @@ export const aantal = () => lijst().reduce((n, r) => n + (r.aantal || 1), 0);
 
 export function voegToe(r: Omit<Regel, 'id'>) {
   const l = lijst();
-  // Precies dezelfde keuze nog eens: aantal ophogen in plaats van een dubbele regel.
+  // Precies dezelfde keuze nog eens: geen dubbele regel, en het aantal wordt wat de klant op de pagina koos (niet
+  // opgeteld). Han, 10 dec: klanten die nog eens drukten om zeker te zijn, vroegen zo per ongeluk 2 stuks aan.
   const zelfde = l.find((x) => x.slug === r.slug && x.maat === r.maat && x.eigenMaat === r.eigenMaat && x.kleur === r.kleur && (x.extra ?? []).join() === (r.extra ?? []).join() && (x.opmerking ?? '') === (r.opmerking ?? ''));
-  if (zelfde) zelfde.aantal = Math.min(99, zelfde.aantal + r.aantal);
+  if (zelfde) zelfde.aantal = Math.min(99, Math.max(1, r.aantal));
   else l.push({ ...r, id: Math.random().toString(36).slice(2, 10) });
   bewaar(l);
 }
