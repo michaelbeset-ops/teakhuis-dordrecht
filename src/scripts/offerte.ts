@@ -36,10 +36,15 @@ export const aantal = () => lijst().reduce((n, r) => n + (r.aantal || 1), 0);
 
 export function voegToe(r: Omit<Regel, 'id'>) {
   const l = lijst();
-  // Precies dezelfde keuze nog eens: geen dubbele regel, en het aantal wordt wat de klant op de pagina koos (niet
-  // opgeteld). Han, 10 dec: klanten die nog eens drukten om zeker te zijn, vroegen zo per ongeluk 2 stuks aan.
-  const zelfde = l.find((x) => x.slug === r.slug && x.maat === r.maat && x.eigenMaat === r.eigenMaat && x.kleur === r.kleur && (x.extra ?? []).join() === (r.extra ?? []).join() && (x.opmerking ?? '') === (r.opmerking ?? ''));
-  if (zelfde) zelfde.aantal = Math.min(99, Math.max(1, r.aantal));
+  // Hetzelfde meubel in dezelfde maat, kleur en uitvoering nog eens: geen tweede regel. Het aantal wordt wat de klant nu
+  // op de pagina koos (niet opgeteld) en een nieuwe wens vervangt de oude. Han, 10 dec: klanten die nog eens drukten om
+  // zeker te zijn, of na het toevoegen nog een wens typten, vroegen zo per ongeluk 2 stuks aan.
+  const zelfde = l.find((x) => x.slug === r.slug && x.maat === r.maat && x.eigenMaat === r.eigenMaat && x.kleur === r.kleur && (x.extra ?? []).join() === (r.extra ?? []).join());
+  if (zelfde) {
+    zelfde.aantal = Math.min(99, Math.max(1, r.aantal));
+    if (r.opmerking) zelfde.opmerking = r.opmerking;
+    if (r.indicatie) zelfde.indicatie = r.indicatie;
+  }
   else l.push({ ...r, id: Math.random().toString(36).slice(2, 10) });
   bewaar(l);
 }
